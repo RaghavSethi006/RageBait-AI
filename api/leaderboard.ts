@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { validateLeaderboardInput } from './_lib/validation';
-import { checkRateLimit } from './_lib/rateLimit';
-import { getDb } from './_lib/firebase';
+import { validateLeaderboardInput } from './_lib/validation.js';
+import { checkRateLimit } from './_lib/rateLimit.js';
+import { getDb } from './_lib/firebase.js';
 import { FieldValue } from 'firebase-admin/firestore';
 
 const COLLECTION = 'leaderboardEntries';

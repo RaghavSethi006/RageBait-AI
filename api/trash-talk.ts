@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { validateTrashTalkInput } from './_lib/validation';
-import { checkRateLimit } from './_lib/rateLimit';
+import { validateTrashTalkInput } from './_lib/validation.js';
+import { checkRateLimit } from './_lib/rateLimit.js';
 
 const GEMINI_MODEL = 'gemini-2.0-flash';
 const GEMINI_TIMEOUT_MS = 2500;

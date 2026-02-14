@@ -4,8 +4,7 @@ export type TaskType =
   | 'sort' 
   | 'connect' 
   | 'hold' 
-  | 'track'
-  | 'sentence';
+  | 'track';
 
 export type AlertUrgency = 'low' | 'medium' | 'high' | 'critical';
 

@@ -1,7 +1,7 @@
 import { useGame } from '@/contexts/GameContext';
 import { Alert } from '@/types/game';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AlertTriangle, Clock, Keyboard, MousePointer, ArrowUpDown, Link2, Timer, Target, Type } from 'lucide-react';
+import { AlertTriangle, Clock, Keyboard, MousePointer, ArrowUpDown, Link2, Timer, Target } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 const TASK_ICONS = {
@@ -11,7 +11,6 @@ const TASK_ICONS = {
   connect: Link2,
   hold: Timer,
   track: Target,
-  sentence: Type,
 };
 
 const URGENCY_COLORS = {

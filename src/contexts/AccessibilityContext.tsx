@@ -20,7 +20,7 @@ function accessibilityReducer(state: AccessibilityState, action: AccessibilityAc
     case 'SET_BLIND_MODE':
       return { ...state, blindMode: action.payload };
     case 'SET_FOCUSED_TILE':
-      return { ...state, focusedTileIndex: Math.max(0, Math.min(6, action.payload)) };
+      return { ...state, focusedTileIndex: Math.max(0, Math.min(5, action.payload)) };
     case 'SET_FOCUSED_ALERT':
       return { ...state, focusedAlertIndex: Math.max(0, action.payload) };
     case 'SET_MASTER_VOLUME':

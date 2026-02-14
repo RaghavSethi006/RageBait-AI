@@ -8,7 +8,9 @@ import { GameOver } from '@/components/game/GameOver';
 import { DangerPulse } from '@/components/game/DangerPulse';
 import { PopupsManager } from '@/components/game/PopupsManager';
 import { BlindModeAudioManager } from '@/components/game/BlindModeAudioManager';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import { gameConfig } from '@/lib/gameConfig';
 
 function GameContent() {
   const { state, dispatch, startPlaying } = useGame();
@@ -59,24 +61,51 @@ function GameContent() {
   );
 }
 
+function GameShell() {
+  const { state } = useGame();
+  const [criticalActive, setCriticalActive] = useState(false);
+
+  useEffect(() => {
+    if (state.status !== 'playing') { setCriticalActive(false); return; }
+    if (!criticalActive && state.stability < gameConfig.dangerPulseOnThreshold) setCriticalActive(true);
+    else if (criticalActive && state.stability > gameConfig.dangerPulseOffThreshold) setCriticalActive(false);
+  }, [state.status, state.stability, criticalActive]);
+
+  const isFast = criticalActive && state.stability < gameConfig.dangerPulseFastThreshold;
+  const shakeX = isFast ? 10 : 6;
+  const shakeY = isFast ? 4 : 2;
+
+  return (
+    <motion.div
+      className="min-h-screen bg-background grid-pattern relative overflow-hidden"
+      role="application"
+      aria-label="Command Overload game"
+      animate={criticalActive ? {
+        x: [0, -shakeX, shakeX, -shakeX, shakeX, 0],
+        y: [0, shakeY, -shakeY, shakeY, -shakeY, 0],
+      } : { x: 0, y: 0 }}
+      transition={criticalActive
+        ? { duration: isFast ? 0.25 : 0.35, repeat: Infinity, ease: 'easeInOut' }
+        : { duration: 0.2 }}
+      style={{ willChange: criticalActive ? 'transform' : undefined }}
+    >
+      <div className="fixed inset-0 pointer-events-none">
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-accent/10 rounded-full blur-3xl" />
+      </div>
+
+      <GameContent />
+
+      <div aria-live="polite" aria-atomic="true" className="sr-only" id="game-announcements" />
+    </motion.div>
+  );
+}
+
 const Index = () => {
   return (
     <AccessibilityProvider>
       <GameProvider>
-        <div
-          className="min-h-screen bg-background grid-pattern relative overflow-hidden"
-          role="application"
-          aria-label="Command Overload game"
-        >
-          <div className="fixed inset-0 pointer-events-none">
-            <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl" />
-            <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-accent/10 rounded-full blur-3xl" />
-          </div>
-
-          <GameContent />
-
-          <div aria-live="polite" aria-atomic="true" className="sr-only" id="game-announcements" />
-        </div>
+        <GameShell />
       </GameProvider>
     </AccessibilityProvider>
   );

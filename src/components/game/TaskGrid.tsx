@@ -6,7 +6,6 @@ import { SortTile } from './tiles/SortTile';
 import { ConnectTile } from './tiles/ConnectTile';
 import { HoldTile } from './tiles/HoldTile';
 import { TrackTile } from './tiles/TrackTile';
-import { SentenceTile } from './tiles/SentenceTile';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Alert, TaskType } from '@/types/game';
 
@@ -17,7 +16,6 @@ const TILE_CONFIG: { type: TaskType; label: string; description: string; hotkey:
   { type: 'connect', label: 'CONNECT', description: 'Link nodes', hotkey: '4' },
   { type: 'hold', label: 'HOLD', description: 'Press & hold', hotkey: '5' },
   { type: 'track', label: 'TRACK', description: 'Follow target', hotkey: '6' },
-  { type: 'sentence', label: 'SENTENCE', description: 'Enter phrase', hotkey: '7' },
 ];
 
 export function TaskGrid() {
@@ -154,7 +152,6 @@ function ActiveTileContent({ type, alert }: { type: TaskType; alert: Alert }) {
     connect: ConnectTile,
     hold: HoldTile,
     track: TrackTile,
-    sentence: SentenceTile,
   }[type];
 
   if (!TileComponent) return null;

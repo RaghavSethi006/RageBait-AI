@@ -1,6 +1,6 @@
 import { Alert, TaskType, AlertUrgency } from '@/types/game';
 
-const TASK_TYPES: TaskType[] = ['type', 'drag', 'sort', 'connect', 'hold', 'track', 'sentence'];
+const TASK_TYPES: TaskType[] = ['type', 'drag', 'sort', 'connect', 'hold', 'track'];
 
 const ALERT_TITLES: Record<TaskType, string[]> = {
   type: ['CODE SEQUENCE REQUIRED', 'AUTHENTICATION KEY', 'DECRYPT INPUT', 'ACCESS CODE'],
@@ -9,7 +9,6 @@ const ALERT_TITLES: Record<TaskType, string[]> = {
   connect: ['CIRCUIT LINK', 'NODE BRIDGE', 'NETWORK PATH', 'POWER ROUTE'],
   hold: ['SYSTEM OVERRIDE', 'MANUAL BYPASS', 'PRESSURE LOCK', 'HOLD SEQUENCE'],
   track: ['TARGET LOCK', 'SIGNAL TRACE', 'TRACKING BEAM', 'CURSOR SYNC'],
-  sentence: ['LOG ENTRY', 'COMMAND STRING', 'PROTOCOL TEXT', 'SYSTEM MESSAGE'],
 };
 
 const ALERT_DESCRIPTIONS: Record<TaskType, string[]> = {
@@ -19,7 +18,6 @@ const ALERT_DESCRIPTIONS: Record<TaskType, string[]> = {
   connect: ['Link the nodes together', 'Complete the circuit', 'Establish connections'],
   hold: ['Hold the specified key', 'Maintain pressure input', 'Keep key depressed'],
   track: ['Follow the moving target', 'Keep cursor on target', 'Track the signal'],
-  sentence: ['Type the full sentence', 'Enter the command text', 'Input the protocol'],
 };
 
 function getRandomElement<T>(arr: T[]): T {
@@ -83,18 +81,6 @@ const CODES = ['A7X9', 'B3K2', 'C5M8', 'D1N4', 'E9P6', 'F2Q7', 'G8R3', 'H4S1', '
 
 export function generateTypeTask(): string {
   return Math.random() > 0.5 ? getRandomElement(WORDS) : getRandomElement(CODES);
-}
-
-export function generateSentenceTask(): string {
-  const sentences = [
-    'SYSTEM OVERRIDE INITIATED',
-    'CONFIRM ACCESS GRANTED',
-    'ENABLE BACKUP PROTOCOL',
-    'VERIFY USER IDENTITY',
-    'INITIALIZE CORE SYSTEMS',
-    'TRANSFER COMPLETE NOW',
-  ];
-  return getRandomElement(sentences);
 }
 
 export function generateSortTask(): { id: string; value: number; label: string }[] {

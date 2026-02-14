@@ -179,7 +179,7 @@ export function useSpatialAudio() {
         break;
 
       case 'typewriter':
-        // Rapid clicks (sentence)
+        // Rapid clicks (typewriter)
         for (let i = 0; i < 5; i++) {
           playSpatialTone({
             frequency: adjustedFrequency * (0.9 + Math.random() * 0.2),

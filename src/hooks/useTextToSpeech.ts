@@ -169,9 +169,6 @@ export function useTextToSpeech() {
       case 'track':
         instruction = 'Match the pitch using left and right arrows';
         break;
-      case 'sentence':
-        instruction = `Type the sentence: ${config.targetSentence || ''}`;
-        break;
     }
 
     queueAnnouncement(instruction, 'high');

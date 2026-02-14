@@ -1,11 +1,30 @@
 import { useGame } from '@/contexts/GameContext';
 import { motion } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+
+const LAUGH_BURSTS = [
+  '🤣🤣🤣',
+  '😂😂😂',
+  'ROFL 🤣',
+  'LMAO 😂',
+  '💀😂',
+  '🤣💀🤣',
+];
+
+const ACHIEVEMENT_TAUNTS = [
+  'Achievement Unlocked: Keyboard Liability.',
+  'Achievement Unlocked: Stability Assassin.',
+  'Achievement Unlocked: Systems Intern.',
+  'Achievement Unlocked: Alert Dodger (you missed it).',
+];
+
+function pick<T>(arr: T[]): T { return arr[Math.floor(Math.random() * arr.length)]; }
 
 export function GameOver() {
   const { state, startGame } = useGame();
   const [highScore, setHighScore] = useState(0);
   const [isNewHighScore, setIsNewHighScore] = useState(false);
+  const gameOverTaunt = useMemo(() => `${pick(LAUGH_BURSTS)} ${pick(ACHIEVEMENT_TAUNTS)}`, []);
 
   useEffect(() => {
     const stored = localStorage.getItem('commandOverload_highScore');
@@ -64,6 +83,9 @@ export function GameOver() {
 
         <p className="font-mono text-muted-foreground text-sm mb-8">
           [ CRITICAL FAILURE • ALL SYSTEMS OFFLINE ]
+        </p>
+        <p className="font-mono text-destructive/80 text-xs mb-8">
+          {gameOverTaunt}
         </p>
 
         {/* Stats grid */}

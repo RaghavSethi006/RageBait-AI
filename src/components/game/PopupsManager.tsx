@@ -15,6 +15,32 @@ const TRASH_TALK_LINES = [
   'ADVISORY: Perhaps consider a career in something less demanding.',
 ];
 
+const ACHIEVEMENT_TAUNTS = [
+  'Achievement Unlocked: Keyboard Liability.',
+  'Achievement Unlocked: Panic Typist.',
+  'Achievement Unlocked: Alert Dodger (you missed it).',
+  'Achievement Unlocked: Systems Intern.',
+  'Achievement Unlocked: Stability Assassin.',
+  'Achievement Unlocked: Negative Value Add.',
+  'Achievement Unlocked: Procedure Enjoyer (incorrect procedure).',
+];
+
+const EXTRA_MEAN_LINES = [
+  'Try again. Slower, somehow.',
+  'You had one job. You failed it creatively.',
+  'At this point, the alerts are just volunteering.',
+  'The system is begging you to stop touching things.',
+];
+
+const LAUGH_BURSTS = [
+  '🤣🤣🤣',
+  '😂😂😂',
+  'ROFL 🤣',
+  'LMAO 😂',
+  '💀😂',
+  '🤣💀🤣',
+];
+
 const SPEED_MESSAGES = [
   'SAFETY VIOLATION: Excessive efficiency detected. Please slow down.',
   'WARNING: Operator speed exceeds approved parameters. Compliance required.',
@@ -31,6 +57,16 @@ const ACKNOWLEDGE_BUTTONS = [
 ];
 
 function pick<T>(arr: T[]): T { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function withLaugh(message: string): string {
+  return `${message} ${pick(LAUGH_BURSTS)}`;
+}
+
+function buildTrashTalkMessage(): string {
+  const base = Math.random() < 0.5 ? pick(TRASH_TALK_LINES) : pick(ACHIEVEMENT_TAUNTS);
+  const extra = Math.random() < 0.25 ? `\n${pick(EXTRA_MEAN_LINES)}` : '';
+  return withLaugh(`${base}${extra}`);
+}
 
 interface PopupData { type: 'trashTalk' | 'speed'; message: string; button: string; openedAt: number; }
 
@@ -76,7 +112,7 @@ export function PopupsManager() {
         state.stability >= gameConfig.trashTalkPopupMinStability &&
         now - lastTrashRef.current > gameConfig.trashTalkPopupCooldownMs) {
       lastTrashRef.current = now;
-      setPopup({ type: 'trashTalk', message: pick(TRASH_TALK_LINES), button: pick(ACKNOWLEDGE_BUTTONS), openedAt: now });
+      setPopup({ type: 'trashTalk', message: buildTrashTalkMessage(), button: pick(ACKNOWLEDGE_BUTTONS), openedAt: now });
     }
     prevFailed.current = state.failedTasks;
   }, [state.failedTasks, state.status, state.stability, state.runStartTime, popup]);
@@ -128,7 +164,7 @@ export function PopupsManager() {
             <div className="font-mono text-xs text-muted-foreground mb-4">
               {popup.type === 'speed' ? '[ COMPLIANCE DIVISION ]' : '[ PERFORMANCE REVIEW ]'}
             </div>
-            <p className="font-mono text-foreground text-sm leading-relaxed mb-8">{popup.message}</p>
+            <p className="font-mono text-foreground text-sm leading-relaxed mb-8 whitespace-pre-line">{popup.message}</p>
             <button
               onClick={dismiss}
               className={`px-6 py-3 border-2 font-mono text-sm tracking-wider transition-all duration-300 ${

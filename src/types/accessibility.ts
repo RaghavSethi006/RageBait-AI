@@ -2,7 +2,7 @@ import { TaskType, AlertUrgency } from './game';
 
 export interface AccessibilityState {
   blindMode: boolean;
-  focusedTileIndex: number; // 0-6 for the 7 task types
+  focusedTileIndex: number; // 0-5 for the 6 task types
   focusedAlertIndex: number; // Position in alert queue
   masterVolume: number; // 0-1
   speechRate: number; // 0.5-2
@@ -47,7 +47,6 @@ export const TASK_AUDIO_SIGNATURES: Record<TaskType, TaskAudioSignature> = {
   connect: { baseFrequency: 600, waveform: 'sawtooth', pattern: 'spark', panPosition: 0.4 },
   hold: { baseFrequency: 220, waveform: 'sine', pattern: 'hum', panPosition: 0.6 },
   track: { baseFrequency: 330, waveform: 'sine', pattern: 'sweep', panPosition: 0.8 },
-  sentence: { baseFrequency: 700, waveform: 'square', pattern: 'typewriter', panPosition: -0.6 },
 };
 
 // Urgency audio modifiers
@@ -84,7 +83,6 @@ export const TILE_HOTKEYS: Record<string, TaskType> = {
   '4': 'connect',
   '5': 'hold',
   '6': 'track',
-  '7': 'sentence',
 };
 
 export const TASK_TO_INDEX: Record<TaskType, number> = {
@@ -94,5 +92,4 @@ export const TASK_TO_INDEX: Record<TaskType, number> = {
   connect: 3,
   hold: 4,
   track: 5,
-  sentence: 6,
 };

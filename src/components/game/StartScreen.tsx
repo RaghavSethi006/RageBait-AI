@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
+import { LeaderboardPanel } from './LeaderboardPanel';
 
 interface StartScreenProps {
   onStart: (skipTutorial: boolean) => void;
@@ -8,9 +9,11 @@ interface StartScreenProps {
 export function StartScreen({ onStart }: StartScreenProps) {
   const [input, setInput] = useState('');
   const [capsWarningShown, setCapsWarningShown] = useState(false);
+  const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [history, setHistory] = useState<{ text: string; type: 'input' | 'error' | 'system' }[]>([
-    { text: 'COMMAND OVERLOAD v2.7.4 — READY', type: 'system' },
-    { text: 'Type START to initialize system.', type: 'system' },
+    { text: 'RageBait-AI v1.0.0 — READY', type: 'system' },
+    { text: 'Type START to begin system breach.', type: 'system' },
+    { text: 'Type LEADERBOARD to view top operators.', type: 'system' },
   ]);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -39,6 +42,16 @@ export function StartScreen({ onStart }: StartScreenProps) {
       return;
     }
 
+    if (trimmed.toUpperCase() === 'LEADERBOARD') {
+      setShowLeaderboard(prev => !prev);
+      setHistory(prev => [...prev, {
+        text: showLeaderboard ? 'LEADERBOARD HIDDEN.' : 'LOADING LEADERBOARD...',
+        type: 'system',
+      }]);
+      setInput('');
+      return;
+    }
+
     setHistory(prev => [...prev, {
       text: `UNKNOWN COMMAND: "${trimmed}". Type START to begin.`,
       type: 'error',
@@ -47,7 +60,7 @@ export function StartScreen({ onStart }: StartScreenProps) {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center relative scanlines">
+    <div className="min-h-screen flex items-center justify-center relative scanlines overflow-y-auto py-8">
       {/* Animated background */}
       <div className="absolute inset-0 overflow-hidden">
         <motion.div
@@ -76,10 +89,10 @@ export function StartScreen({ onStart }: StartScreenProps) {
           className="text-center mb-8"
         >
           <h1 className="font-display text-5xl md:text-7xl font-bold tracking-wider text-glow-cyan text-primary mb-2">
-            COMMAND
+            RageBait
           </h1>
           <h1 className="font-display text-4xl md:text-6xl font-bold tracking-wider text-glow-cyan text-primary">
-            OVERLOAD
+            AI
           </h1>
         </motion.div>
 
@@ -94,15 +107,15 @@ export function StartScreen({ onStart }: StartScreenProps) {
             <span className="w-2 h-2 bg-destructive rounded-full" />
             <span className="w-2 h-2 bg-warning rounded-full" />
             <span className="w-2 h-2 bg-success rounded-full" />
-            <span className="text-xs text-muted-foreground ml-2">terminal://command-overload</span>
+            <span className="text-xs text-muted-foreground ml-2">terminal://ragebait-ai</span>
           </div>
 
           <div className="p-4 max-h-48 overflow-y-auto space-y-1">
             {history.map((line, i) => (
               <div key={i} className={
                 line.type === 'error' ? 'text-destructive' :
-                line.type === 'system' ? 'text-primary' :
-                'text-muted-foreground'
+                  line.type === 'system' ? 'text-primary' :
+                    'text-muted-foreground'
               }>
                 {line.text}
               </div>
@@ -124,6 +137,35 @@ export function StartScreen({ onStart }: StartScreenProps) {
             <span className="w-2 h-4 bg-primary animate-pulse" />
           </form>
         </motion.div>
+
+        {/* Quick action buttons */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.8 }}
+          className="mt-4 flex justify-center gap-4"
+        >
+          <button
+            onClick={() => setShowLeaderboard(prev => !prev)}
+            className="px-4 py-2 border border-border text-muted-foreground font-mono text-xs tracking-wider hover:border-primary hover:text-primary transition-all duration-300"
+          >
+            {showLeaderboard ? 'HIDE LEADERBOARD' : '🏆 LEADERBOARD'}
+          </button>
+        </motion.div>
+
+        {/* Leaderboard panel */}
+        <AnimatePresence>
+          {showLeaderboard && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="overflow-hidden"
+            >
+              <LeaderboardPanel />
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <motion.p
           initial={{ opacity: 0 }}

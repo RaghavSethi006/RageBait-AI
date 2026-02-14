@@ -3,6 +3,7 @@ import { useGame } from '@/contexts/GameContext';
 import { gameConfig } from '@/lib/gameConfig';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTextToSpeech } from '@/hooks/useTextToSpeech';
+import { fetchAITrashTalk } from '@/lib/trashTalkAI';
 
 const TRASH_TALK_LINES = [
   'NOTICE: Your performance has been flagged for review.',
@@ -62,7 +63,7 @@ function withLaugh(message: string): string {
   return `${message} ${pick(LAUGH_BURSTS)}`;
 }
 
-function buildTrashTalkMessage(): string {
+function buildCannedTrashTalk(): string {
   const base = Math.random() < 0.5 ? pick(TRASH_TALK_LINES) : pick(ACHIEVEMENT_TAUNTS);
   const extra = Math.random() < 0.25 ? `\n${pick(EXTRA_MEAN_LINES)}` : '';
   return withLaugh(`${base}${extra}`);
@@ -102,6 +103,23 @@ export function PopupsManager() {
     }
   }, [state.status, state.completedTasks]);
 
+  // Build trash talk message — try AI first, fall back to canned
+  const buildTrashTalkMessage = useCallback(async (): Promise<string> => {
+    const aiMsg = await fetchAITrashTalk({
+      eventType: 'fail',
+      state: {
+        score: state.score,
+        stability: state.stability,
+        streak: state.streak,
+        alertsCount: state.alerts.length,
+        difficulty: state.difficulty,
+        entropy: state.entropy,
+        tier: state.tier,
+      },
+    });
+    return aiMsg || buildCannedTrashTalk();
+  }, [state.score, state.stability, state.streak, state.alerts.length, state.difficulty, state.entropy, state.tier]);
+
   // Trash-talk popup: stability >= 70 AND fail
   useEffect(() => {
     if (state.status !== 'playing' || popup) return;
@@ -109,13 +127,27 @@ export function PopupsManager() {
     if (now - state.runStartTime < gameConfig.popupGracePeriodMs) { prevFailed.current = state.failedTasks; return; }
 
     if (state.failedTasks > prevFailed.current &&
-        state.stability >= gameConfig.trashTalkPopupMinStability &&
-        now - lastTrashRef.current > gameConfig.trashTalkPopupCooldownMs) {
+      state.stability >= gameConfig.trashTalkPopupMinStability &&
+      now - lastTrashRef.current > gameConfig.trashTalkPopupCooldownMs) {
       lastTrashRef.current = now;
-      setPopup({ type: 'trashTalk', message: buildTrashTalkMessage(), button: pick(ACKNOWLEDGE_BUTTONS), openedAt: now });
+      const openedAt = now;
+      // Start with canned immediately, upgrade with AI
+      const canned = buildCannedTrashTalk();
+      const btn = pick(ACKNOWLEDGE_BUTTONS);
+      setPopup({ type: 'trashTalk', message: canned, button: btn, openedAt });
+
+      // Try AI upgrade
+      buildTrashTalkMessage().then((msg) => {
+        setPopup((current) => {
+          if (current && current.openedAt === openedAt) {
+            return { ...current, message: msg };
+          }
+          return current;
+        });
+      });
     }
     prevFailed.current = state.failedTasks;
-  }, [state.failedTasks, state.status, state.stability, state.runStartTime, popup]);
+  }, [state.failedTasks, state.status, state.stability, state.runStartTime, popup, buildTrashTalkMessage]);
 
   // Speed popup
   useEffect(() => {
@@ -157,9 +189,8 @@ export function PopupsManager() {
             initial={{ scale: 0.9, y: 20 }}
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.9, y: 20 }}
-            className={`max-w-md w-full mx-4 p-8 border-2 bg-card/95 backdrop-blur-sm text-center ${
-              popup.type === 'speed' ? 'border-warning glow-yellow' : 'border-destructive glow-red'
-            }`}
+            className={`max-w-md w-full mx-4 p-8 border-2 bg-card/95 backdrop-blur-sm text-center ${popup.type === 'speed' ? 'border-warning glow-yellow' : 'border-destructive glow-red'
+              }`}
           >
             <div className="font-mono text-xs text-muted-foreground mb-4">
               {popup.type === 'speed' ? '[ COMPLIANCE DIVISION ]' : '[ PERFORMANCE REVIEW ]'}
@@ -167,11 +198,10 @@ export function PopupsManager() {
             <p className="font-mono text-foreground text-sm leading-relaxed mb-8 whitespace-pre-line">{popup.message}</p>
             <button
               onClick={dismiss}
-              className={`px-6 py-3 border-2 font-mono text-sm tracking-wider transition-all duration-300 ${
-                popup.type === 'speed'
+              className={`px-6 py-3 border-2 font-mono text-sm tracking-wider transition-all duration-300 ${popup.type === 'speed'
                   ? 'border-warning text-warning hover:bg-warning hover:text-warning-foreground'
                   : 'border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground'
-              }`}
+                }`}
             >
               {popup.button}
             </button>

@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from 'react';
 import { useGame } from '@/contexts/GameContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { gameConfig } from '@/lib/gameConfig';
+import { fetchAITrashTalk } from '@/lib/trashTalkAI';
+import type { TrashTalkEventType } from '@/types/api';
 
 const TRASH_TALK = [
   "Wow. That was embarrassingly slow.",
@@ -74,6 +76,20 @@ type CommentaryMood = 'trash' | 'mild' | 'praise' | 'hype' | 'recovery' | 'neutr
 
 function pick(arr: string[]): string { return arr[Math.floor(Math.random() * arr.length)]; }
 
+/** Map mood to the TrashTalkEventType */
+function moodToEvent(mood: CommentaryMood, extra?: string): TrashTalkEventType {
+  switch (mood) {
+    case 'trash': return extra === 'threshold' ? 'threshold' : 'fail';
+    case 'mild': return extra === 'queue' ? 'queue' : 'fail';
+    case 'praise': return 'streak';
+    case 'hype': return 'streak';
+    case 'recovery': return 'recovery';
+    default: return 'fail';
+  }
+}
+
+const AI_COOLDOWN_MS = 8000;
+
 export function AICommentary() {
   const { state } = useGame();
   const [message, setMessage] = useState<string | null>(null);
@@ -86,45 +102,77 @@ export function AICommentary() {
   const lastVoiceRef = useRef(0);
   const lastSpokenRef = useRef<string | null>(null);
   const crossedThresholds = useRef(new Set<number>());
+  const lastAICallRef = useRef(0);
 
   // Reset thresholds on new run
   useEffect(() => {
     if (state.status === 'playing' && state.completedTasks === 0) {
       crossedThresholds.current.clear();
+      lastAICallRef.current = 0;
     }
   }, [state.status, state.completedTasks]);
 
   useEffect(() => {
     if (state.status !== 'playing') { setMessage(null); return; }
 
-    const showMsg = (msg: string, m: CommentaryMood) => {
-      setMessage(msg);
+    const showMsg = async (
+      cannedArr: string[],
+      m: CommentaryMood,
+      eventHint?: string,
+    ) => {
+      // Start with canned immediately
+      const canned = pick(cannedArr);
+      setMessage(canned);
       setMood(m);
       if (messageTimeoutRef.current) clearTimeout(messageTimeoutRef.current);
       messageTimeoutRef.current = setTimeout(() => setMessage(null), 3500);
+
+      // Try AI upgrade (non-blocking, won't break if it fails)
+      const now = Date.now();
+      if (now - lastAICallRef.current >= AI_COOLDOWN_MS) {
+        lastAICallRef.current = now;
+        const aiMsg = await fetchAITrashTalk({
+          eventType: moodToEvent(m, eventHint),
+          state: {
+            score: state.score,
+            stability: state.stability,
+            streak: state.streak,
+            alertsCount: state.alerts.length,
+            difficulty: state.difficulty,
+            entropy: state.entropy,
+            tier: state.tier,
+          },
+        });
+        if (aiMsg) {
+          setMessage(aiMsg);
+          // Reset the display timeout
+          if (messageTimeoutRef.current) clearTimeout(messageTimeoutRef.current);
+          messageTimeoutRef.current = setTimeout(() => setMessage(null), 4500);
+        }
+      }
     };
 
     // Fails
     if (state.failedTasks > lastFailedRef.current) {
       const drop = lastStabilityRef.current - state.stability;
-      if (drop >= 15 || state.stability < 30) showMsg(pick(TRASH_TALK), 'trash');
-      else showMsg(pick(MILD_ROASTS), 'mild');
+      if (drop >= 15 || state.stability < 30) showMsg(TRASH_TALK, 'trash');
+      else showMsg(MILD_ROASTS, 'mild');
     }
     // Streaks
     else if (state.streak > lastStreakRef.current && state.streak >= 3) {
-      if (state.streak >= 7) showMsg(pick(EXCITED_PRAISE), 'hype');
-      else showMsg(pick(PRAISE), 'praise');
+      if (state.streak >= 7) showMsg(EXCITED_PRAISE, 'hype');
+      else showMsg(PRAISE, 'praise');
     }
     // Recovery
     else if (state.stability > lastStabilityRef.current + 5 && lastStabilityRef.current < 60) {
-      showMsg(pick(RECOVERY_PRAISE), 'recovery');
+      showMsg(RECOVERY_PRAISE, 'recovery');
     }
     // Stability threshold crossings
     else {
       for (const threshold of gameConfig.voiceStabilityThresholds) {
         if (state.stability < threshold && lastStabilityRef.current >= threshold && !crossedThresholds.current.has(threshold)) {
           crossedThresholds.current.add(threshold);
-          showMsg(pick(TRASH_TALK), 'trash');
+          showMsg(TRASH_TALK, 'trash', 'threshold');
           break;
         }
       }
@@ -132,7 +180,7 @@ export function AICommentary() {
 
     // Queue warning
     if (state.alerts.length >= gameConfig.voiceAlertQueueThreshold && lastAlertCountRef.current < gameConfig.voiceAlertQueueThreshold) {
-      showMsg(pick(QUEUE_WARNINGS), 'mild');
+      showMsg(QUEUE_WARNINGS, 'mild', 'queue');
     }
 
     lastStabilityRef.current = state.stability;

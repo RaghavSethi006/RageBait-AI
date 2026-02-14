@@ -77,7 +77,8 @@ function GameShell() {
 
   return (
     <motion.div
-      className="min-h-screen bg-background grid-pattern relative overflow-hidden"
+      className={`min-h-screen bg-background grid-pattern relative ${state.status === 'gameOver' ? 'overflow-y-auto' : 'overflow-hidden'
+        }`}
       role="application"
       aria-label="Command Overload game"
       animate={criticalActive ? {

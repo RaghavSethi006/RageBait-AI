@@ -70,7 +70,7 @@ export function BootScreen({ onComplete }: BootScreenProps) {
         <div className="border border-border bg-card/50 p-6 font-mono text-sm">
           <div className="mb-4 flex items-center gap-2 text-muted-foreground text-xs">
             <span className="w-2 h-2 bg-success rounded-full" />
-            COMMAND OVERLOAD — SYSTEM BOOTSTRAP
+            RAGEBAIT — SYSTEM BOOTSTRAP
           </div>
 
           <div className="space-y-1 mb-6 h-64 overflow-hidden">

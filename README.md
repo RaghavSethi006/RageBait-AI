@@ -1,73 +1,70 @@
-# Welcome to your Lovable project
+# RageBait-AI
 
 ## Project info
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+A high-intensity cyber-ops reaction challenge. Built with Vite, React, Tailwind CSS, and Gemini AI.
 
-## How can I edit this code?
+## Technical Setup
 
-There are several ways of editing your application.
+### Getting Started
 
-**Use Lovable**
+1. Clone the repository
+2. Install dependencies: `npm i`
+3. Run the development server: `npm run dev`
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+### Deployment
 
-Changes made via Lovable will be committed automatically to this repo.
+This project is optimized for deployment on **Vercel** to utilize the serverless functions in the `api/` directory.
 
-**Use your preferred IDE**
+---
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+## Leaderboard + AI Trash Talk Setup
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+Both features run server-side via Vercel serverless functions. The client never writes to Firestore or calls Gemini directly.
 
-Follow these steps:
+### Environment Variables
+
+Copy `.env.example` to `.env.local` and fill in the values:
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+cp .env.example .env.local
 ```
 
-**Edit a file directly in GitHub**
+| Variable | Description |
+|---|---|
+| `FIREBASE_PROJECT_ID` | Firebase project ID |
+| `FIREBASE_CLIENT_EMAIL` | Firebase service account email |
+| `FIREBASE_PRIVATE_KEY` | Firebase service account private key (with `\n` line breaks) |
+| `GEMINI_API_KEY` | Google Gemini API key |
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+### Firebase Setup
 
-**Use GitHub Codespaces**
+1. Create a Firebase project at [console.firebase.google.com](https://console.firebase.google.com)
+2. Enable **Firestore** in the project
+3. Create a service account key (Project Settings → Service Accounts → Generate New Private Key)
+4. Copy the `project_id`, `client_email`, and `private_key` into your env vars
+5. Deploy the Firestore security rules from `firestore.rules` (denies all client access)
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+### Local Development
 
-## What technologies are used for this project?
+```sh
+npm install
+npm run dev          # Vite dev server on :8080
+npx vercel dev       # API routes on :3000 (proxies to Vite)
+```
 
-This project is built with:
+Or configure Vite to proxy `/api/*` to the Vercel dev server.
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+### Vercel Deployment
 
-## How can I deploy this project?
+1. Push to your Git repo
+2. Import the project in [vercel.com](https://vercel.com)
+3. Add all env vars in **Settings → Environment Variables**
+4. Deploy — the `api/` directory is automatically detected as serverless functions
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+### How It Works
 
-## Can I connect a custom domain to my Lovable project?
+- **Leaderboard**: `POST /api/leaderboard` validates and writes scores via Firebase Admin SDK. `GET /api/leaderboard?limit=20` returns top entries.
+- **AI Trash Talk**: `POST /api/trash-talk` sends game state to Gemini and returns a contextual roast. Falls back to canned lines on timeout/failure.
+- Both endpoints include rate limiting (5 req/60s per IP) and input validation.
 
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)

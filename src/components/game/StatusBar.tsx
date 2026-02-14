@@ -5,13 +5,13 @@ import { AlertTriangle, Zap, Target, Clock, Volume2, VolumeX } from 'lucide-reac
 export function StatusBar() {
   const { state, dispatch } = useGame();
 
-  const stabilityColor = 
+  const stabilityColor =
     state.stability > 60 ? 'bg-success' :
-    state.stability > 30 ? 'bg-warning' : 'bg-destructive';
+      state.stability > 30 ? 'bg-warning' : 'bg-destructive';
 
-  const stabilityGlow = 
+  const stabilityGlow =
     state.stability > 60 ? 'glow-green' :
-    state.stability > 30 ? 'glow-yellow' : 'glow-red';
+      state.stability > 30 ? 'glow-yellow' : 'glow-red';
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -29,7 +29,7 @@ export function StatusBar() {
         {/* Left: Title & Timer */}
         <div className="flex items-center gap-6">
           <h1 className="font-display text-xl tracking-wider text-primary hidden md:block">
-            COMMAND OVERLOAD
+            RageBait-AI
           </h1>
           <div className="flex items-center gap-2 font-mono text-sm">
             <Clock className="w-4 h-4 text-muted-foreground" />
@@ -44,10 +44,9 @@ export function StatusBar() {
             <span className="font-mono text-xs text-muted-foreground uppercase tracking-wider">
               System Stability
             </span>
-            <span className={`font-mono text-sm ${
-              state.stability > 60 ? 'text-success' :
-              state.stability > 30 ? 'text-warning' : 'text-destructive'
-            }`}>
+            <span className={`font-mono text-sm ${state.stability > 60 ? 'text-success' :
+                state.stability > 30 ? 'text-warning' : 'text-destructive'
+              }`}>
               {state.stability.toFixed(0)}%
             </span>
           </div>
@@ -73,10 +72,9 @@ export function StatusBar() {
         <div className="flex items-center gap-4">
           {/* Alert count */}
           <div className="flex items-center gap-2 px-3 py-1 border border-border bg-card/50 rounded">
-            <AlertTriangle className={`w-4 h-4 ${
-              state.alerts.length > 5 ? 'text-destructive' :
-              state.alerts.length > 3 ? 'text-warning' : 'text-primary'
-            }`} />
+            <AlertTriangle className={`w-4 h-4 ${state.alerts.length > 5 ? 'text-destructive' :
+                state.alerts.length > 3 ? 'text-warning' : 'text-primary'
+              }`} />
             <span className="font-mono text-sm">{state.alerts.length}</span>
           </div>
 
@@ -104,9 +102,8 @@ export function StatusBar() {
             {Array.from({ length: 10 }).map((_, i) => (
               <div
                 key={i}
-                className={`w-1 h-4 rounded-full transition-colors ${
-                  i < state.difficulty ? 'bg-primary' : 'bg-muted'
-                }`}
+                className={`w-1 h-4 rounded-full transition-colors ${i < state.difficulty ? 'bg-primary' : 'bg-muted'
+                  }`}
               />
             ))}
           </div>

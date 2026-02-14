@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Deny all client-side access.
+    // Only the Firebase Admin SDK (server-side) can read/write.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

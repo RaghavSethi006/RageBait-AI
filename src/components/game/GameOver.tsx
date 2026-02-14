@@ -1,6 +1,7 @@
 import { useGame } from '@/contexts/GameContext';
 import { motion } from 'framer-motion';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
+import { LeaderboardPanel } from './LeaderboardPanel';
 
 const LAUGH_BURSTS = [
   '🤣🤣🤣',
@@ -20,18 +21,28 @@ const ACHIEVEMENT_TAUNTS = [
 
 function pick<T>(arr: T[]): T { return arr[Math.floor(Math.random() * arr.length)]; }
 
+type SubmitStatus = 'idle' | 'submitting' | 'success' | 'error';
+
 export function GameOver() {
   const { state, startGame } = useGame();
   const [highScore, setHighScore] = useState(0);
   const [isNewHighScore, setIsNewHighScore] = useState(false);
   const gameOverTaunt = useMemo(() => `${pick(LAUGH_BURSTS)} ${pick(ACHIEVEMENT_TAUNTS)}`, []);
 
+  // Leaderboard submit state
+  const [playerName, setPlayerName] = useState(() =>
+    localStorage.getItem('ragebaitai_playerName') || '',
+  );
+  const [submitStatus, setSubmitStatus] = useState<SubmitStatus>('idle');
+  const [submitError, setSubmitError] = useState('');
+  const [leaderboardRefresh, setLeaderboardRefresh] = useState(0);
+
   useEffect(() => {
-    const stored = localStorage.getItem('commandOverload_highScore');
+    const stored = localStorage.getItem('ragebaitai_highScore');
     const previousHigh = stored ? parseInt(stored, 10) : 0;
-    
+
     if (state.score > previousHigh) {
-      localStorage.setItem('commandOverload_highScore', state.score.toString());
+      localStorage.setItem('ragebaitai_highScore', state.score.toString());
       setHighScore(state.score);
       setIsNewHighScore(true);
     } else {
@@ -39,14 +50,42 @@ export function GameOver() {
     }
 
     // Store other stats
-    const gamesPlayed = parseInt(localStorage.getItem('commandOverload_gamesPlayed') || '0', 10) + 1;
-    localStorage.setItem('commandOverload_gamesPlayed', gamesPlayed.toString());
+    const gamesPlayed = parseInt(localStorage.getItem('ragebaitai_gamesPlayed') || '0', 10) + 1;
+    localStorage.setItem('ragebaitai_gamesPlayed', gamesPlayed.toString());
 
-    const bestStreak = parseInt(localStorage.getItem('commandOverload_bestStreak') || '0', 10);
+    const bestStreak = parseInt(localStorage.getItem('ragebaitai_bestStreak') || '0', 10);
     if (state.maxStreak > bestStreak) {
-      localStorage.setItem('commandOverload_bestStreak', state.maxStreak.toString());
+      localStorage.setItem('ragebaitai_bestStreak', state.maxStreak.toString());
     }
   }, [state.score, state.maxStreak]);
+
+  const handleSubmitScore = useCallback(async () => {
+    const trimmed = playerName.trim();
+    if (!trimmed || submitStatus === 'submitting' || submitStatus === 'success') return;
+
+    setSubmitStatus('submitting');
+    setSubmitError('');
+    localStorage.setItem('ragebaitai_playerName', trimmed);
+
+    try {
+      const res = await fetch('/api/leaderboard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: trimmed, score: state.score }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+
+      setSubmitStatus('success');
+      setLeaderboardRefresh((n) => n + 1);
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Submit failed.');
+      setSubmitStatus('error');
+    }
+  }, [playerName, state.score, submitStatus]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -55,7 +94,7 @@ export function GameOver() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center relative">
+    <div className="min-h-screen flex items-center justify-center relative overflow-y-auto py-8">
       {/* Glitch effect background */}
       <div className="absolute inset-0 overflow-hidden">
         <motion.div
@@ -142,6 +181,44 @@ export function GameOver() {
           </div>
         </div>
 
+        {/* Leaderboard submit */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.4 }}
+          className="mb-6 p-4 border border-border bg-card/30"
+        >
+          <p className="font-mono text-xs text-muted-foreground mb-3">[ SUBMIT TO LEADERBOARD ]</p>
+
+          {submitStatus === 'success' ? (
+            <p className="font-mono text-xs text-success">SCORE RECORDED. GLORY ACHIEVED.</p>
+          ) : (
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={playerName}
+                onChange={(e) => setPlayerName(e.target.value)}
+                placeholder="OPERATOR NAME"
+                maxLength={20}
+                className="flex-1 px-3 py-2 bg-background/50 border border-border font-mono text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary transition-colors"
+                onKeyDown={(e) => { if (e.key === 'Enter') handleSubmitScore(); }}
+                disabled={submitStatus === 'submitting'}
+              />
+              <button
+                onClick={handleSubmitScore}
+                disabled={!playerName.trim() || submitStatus === 'submitting'}
+                className="px-4 py-2 border border-primary text-primary font-mono text-xs tracking-wider hover:bg-primary hover:text-primary-foreground transition-all duration-300 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {submitStatus === 'submitting' ? 'SENDING...' : 'SUBMIT'}
+              </button>
+            </div>
+          )}
+
+          {submitStatus === 'error' && (
+            <p className="font-mono text-xs text-destructive mt-2">{submitError}</p>
+          )}
+        </motion.div>
+
         {/* Restart button */}
         <motion.button
           whileHover={{ scale: 1.05 }}
@@ -173,6 +250,9 @@ export function GameOver() {
             </span>
           </div>
         </motion.div>
+
+        {/* Leaderboard panel */}
+        <LeaderboardPanel refreshKey={leaderboardRefresh} />
       </motion.div>
     </div>
   );

@@ -1,9 +1,8 @@
 import React, { createContext, useContext, useReducer, useCallback, useRef, useEffect } from 'react';
-import { GameState, GameAction, Alert, TaskType, AlertUrgency } from '@/types/game';
+import { GameState, GameAction, Alert } from '@/types/game';
 import { generateAlert } from '@/lib/alertGenerator';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
 import { gameConfig } from '@/lib/gameConfig';
-import { toast } from 'sonner';
 
 const initialState: GameState = {
   status: 'idle',
@@ -22,7 +21,6 @@ const initialState: GameState = {
   commandDebt: 0,
   aiTrust: 100,
   tier: 0,
-  unlockedPanels: [gameConfig.unlockOrder[0]],
   completionTimestamps: [],
   runStartTime: 0,
   tutorialCompleted: false,
@@ -51,7 +49,6 @@ function gameReducer(state: GameState, action: GameAction): GameState {
         tutorialCompleted: false,
         muted: state.muted,
         tier: 0,
-        unlockedPanels: ['type', 'drag'],
       };
 
     case 'START_GAME':
@@ -63,7 +60,6 @@ function gameReducer(state: GameState, action: GameAction): GameState {
         tutorialCompleted: true,
         muted: state.muted,
         tier: 0,
-        unlockedPanels: [gameConfig.unlockOrder[0]],
       };
 
     case 'PAUSE_GAME':
@@ -102,19 +98,7 @@ function gameReducer(state: GameState, action: GameAction): GameState {
       const points = (100 + timeBonus + bonus) * urgencyMultiplier;
       const newStreak = state.streak + 1;
       const newCompleted = state.completedTasks + 1;
-
-      // Tier unlock (only during playing)
-      let newTier = state.tier;
-      let newUnlocked = [...state.unlockedPanels];
-      if (state.status === 'playing') {
-        const nextIdx = newTier + 1;
-        if (nextIdx < gameConfig.unlockOrder.length &&
-            newCompleted >= gameConfig.unlockEveryN * (newTier + 1)) {
-          newTier++;
-          const panel = gameConfig.unlockOrder[nextIdx];
-          if (!newUnlocked.includes(panel)) newUnlocked.push(panel);
-        }
-      }
+      const newTier = Math.floor(newCompleted / gameConfig.tierEveryNCompleted);
 
       return {
         ...state,
@@ -128,7 +112,6 @@ function gameReducer(state: GameState, action: GameAction): GameState {
         entropy: Math.max(0, state.entropy - 5),
         aiTrust: Math.min(100, state.aiTrust + 1),
         tier: newTier,
-        unlockedPanels: newUnlocked,
         completionTimestamps: [...state.completionTimestamps, Date.now()],
       };
     }
@@ -198,15 +181,6 @@ function gameReducer(state: GameState, action: GameAction): GameState {
     case 'INCREASE_DIFFICULTY':
       return { ...state, difficulty: Math.min(10, state.difficulty + 1) };
 
-    case 'UNLOCK_PANEL': {
-      if (state.unlockedPanels.includes(action.payload)) return state;
-      return {
-        ...state,
-        tier: state.tier + 1,
-        unlockedPanels: [...state.unlockedPanels, action.payload],
-      };
-    }
-
     case 'TOGGLE_MUTE':
       return { ...state, muted: !state.muted };
 
@@ -236,7 +210,6 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const alertSpawnRef = useRef<NodeJS.Timeout | null>(null);
   const difficultyRef = useRef<NodeJS.Timeout | null>(null);
   const prevStateRef = useRef(state);
-  const prevTierRef = useRef(state.tier);
 
   // Sound effects based on state changes
   useEffect(() => {
@@ -258,31 +231,6 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
 
     prevStateRef.current = state;
   }, [state, playSound]);
-
-  // Unlock toast
-  useEffect(() => {
-    if (state.tier > prevTierRef.current && state.status === 'playing') {
-      const panel = gameConfig.unlockOrder[state.tier];
-      if (panel) toast(`NEW MODULE ONLINE: ${panel.toUpperCase()}`, { duration: 3000 });
-    }
-    prevTierRef.current = state.tier;
-  }, [state.tier, state.status]);
-
-  // Fallback unlock timer
-  useEffect(() => {
-    if (state.status !== 'playing') return;
-    const nextIdx = state.tier + 1;
-    if (nextIdx >= gameConfig.unlockOrder.length) return;
-
-    const timer = setTimeout(() => {
-      const panel = gameConfig.unlockOrder[nextIdx];
-      if (panel && !state.unlockedPanels.includes(panel)) {
-        dispatch({ type: 'UNLOCK_PANEL', payload: panel });
-      }
-    }, gameConfig.fallbackUnlockTimeSec * 1000);
-
-    return () => clearTimeout(timer);
-  }, [state.status, state.tier, state.unlockedPanels]);
 
   const startGame = useCallback(() => { dispatch({ type: 'BOOT' }); }, []);
   const startPlaying = useCallback(() => { dispatch({ type: 'START_GAME' }); }, []);
@@ -309,7 +257,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     if (state.status === 'playing') {
       const spawnAlert = () => {
         const timeMult = Math.max(0.8, gameConfig.initialTimeMultiplier - state.tier * gameConfig.timeMultiplierDecayPerTier);
-        const alert = generateAlert(state.difficulty, state.entropy, state.aiTrust, state.unlockedPanels);
+        const alert = generateAlert(state.difficulty, state.entropy, state.aiTrust);
         alert.timeLimit = Math.round(alert.timeLimit * timeMult);
         alert.timeRemaining = alert.timeLimit;
         dispatch({ type: 'ADD_ALERT', payload: alert });

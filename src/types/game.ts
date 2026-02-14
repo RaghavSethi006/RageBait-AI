@@ -51,9 +51,8 @@ export interface GameState {
   entropy: number;
   commandDebt: number;
   aiTrust: number;
-  // Progressive difficulty
+  // Progressive difficulty scaling
   tier: number;
-  unlockedPanels: TaskType[];
   completionTimestamps: number[];
   runStartTime: number;
   tutorialCompleted: boolean;
@@ -84,5 +83,4 @@ export type GameAction =
   | { type: 'UPDATE_STABILITY'; payload: number }
   | { type: 'TICK'; payload: number }
   | { type: 'INCREASE_DIFFICULTY' }
-  | { type: 'UNLOCK_PANEL'; payload: TaskType }
   | { type: 'TOGGLE_MUTE' };

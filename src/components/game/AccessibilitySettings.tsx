@@ -129,7 +129,7 @@ export function AccessibilitySettings() {
                 <div className="pt-4 border-t border-muted">
                   <p className="text-xs font-mono text-muted-foreground mb-2">KEYBOARD SHORTCUTS:</p>
                   <div className="grid grid-cols-2 gap-1 text-xs font-mono">
-                    <span className="text-primary">1-6</span>
+                    <span className="text-primary">1-7</span>
                     <span className="text-muted-foreground">Jump to tile</span>
                     <span className="text-primary">S</span>
                     <span className="text-muted-foreground">Status</span>

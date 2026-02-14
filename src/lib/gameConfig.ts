@@ -1,12 +1,6 @@
-import { TaskType } from '@/types/game';
-
 export const gameConfig = {
-  // Panel unlock order (TYPE is always first/default)
-  unlockOrder: ['type', 'drag', 'sort', 'hold', 'connect', 'track'] as TaskType[],
-  unlockEveryN: 5,            // completions per unlock
-  fallbackUnlockTimeSec: 25,  // auto-unlock if struggling
-
   // Difficulty scaling
+  tierEveryNCompleted: 5,           // completed tasks per tier increase
   initialTimeMultiplier: 1.5,       // generous timers at tier 0
   timeMultiplierDecayPerTier: 0.1,  // reduce per tier (floor 0.8)
   baseAlertIntervalMs: 5000,        // ms between alerts at tier 0

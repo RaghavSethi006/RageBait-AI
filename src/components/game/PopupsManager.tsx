@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useGame } from '@/contexts/GameContext';
 import { gameConfig } from '@/lib/gameConfig';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTextToSpeech } from '@/hooks/useTextToSpeech';
 
 const TRASH_TALK_LINES = [
   'NOTICE: Your performance has been flagged for review.',
@@ -31,17 +32,28 @@ const ACKNOWLEDGE_BUTTONS = [
 
 function pick<T>(arr: T[]): T { return arr[Math.floor(Math.random() * arr.length)]; }
 
-interface PopupData { type: 'trashTalk' | 'speed'; message: string; button: string; }
+interface PopupData { type: 'trashTalk' | 'speed'; message: string; button: string; openedAt: number; }
 
 export function PopupsManager() {
   const { state } = useGame();
+  const { speakNow } = useTextToSpeech();
   const [popup, setPopup] = useState<PopupData | null>(null);
   const lastTrashRef = useRef(0);
   const lastSpeedRef = useRef(0);
   const prevFailed = useRef(state.failedTasks);
   const prevCompleted = useRef(state.completedTasks);
+  const lastSpokenPopupRef = useRef<number | null>(null);
 
   const dismiss = useCallback(() => setPopup(null), []);
+
+  // Voice readout: speak exactly once per popup open
+  useEffect(() => {
+    if (!popup) return;
+    if (state.muted) return;
+    if (lastSpokenPopupRef.current === popup.openedAt) return;
+    lastSpokenPopupRef.current = popup.openedAt;
+    speakNow(popup.message);
+  }, [popup, speakNow, state.muted]);
 
   // Reset refs on new run
   useEffect(() => {
@@ -50,6 +62,7 @@ export function PopupsManager() {
       prevCompleted.current = 0;
       lastTrashRef.current = 0;
       lastSpeedRef.current = 0;
+      lastSpokenPopupRef.current = null;
     }
   }, [state.status, state.completedTasks]);
 
@@ -63,7 +76,7 @@ export function PopupsManager() {
         state.stability >= gameConfig.trashTalkPopupMinStability &&
         now - lastTrashRef.current > gameConfig.trashTalkPopupCooldownMs) {
       lastTrashRef.current = now;
-      setPopup({ type: 'trashTalk', message: pick(TRASH_TALK_LINES), button: pick(ACKNOWLEDGE_BUTTONS) });
+      setPopup({ type: 'trashTalk', message: pick(TRASH_TALK_LINES), button: pick(ACKNOWLEDGE_BUTTONS), openedAt: now });
     }
     prevFailed.current = state.failedTasks;
   }, [state.failedTasks, state.status, state.stability, state.runStartTime, popup]);
@@ -88,7 +101,7 @@ export function PopupsManager() {
 
         if (burst || avgFast) {
           lastSpeedRef.current = now;
-          setPopup({ type: 'speed', message: pick(SPEED_MESSAGES), button: 'I WILL COMPLY' });
+          setPopup({ type: 'speed', message: pick(SPEED_MESSAGES), button: 'I WILL COMPLY', openedAt: now });
         }
       }
     }

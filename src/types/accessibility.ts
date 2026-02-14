@@ -2,7 +2,7 @@ import { TaskType, AlertUrgency } from './game';
 
 export interface AccessibilityState {
   blindMode: boolean;
-  focusedTileIndex: number; // 0-5 for the 6 task types
+  focusedTileIndex: number; // 0-6 for the 7 task types
   focusedAlertIndex: number; // Position in alert queue
   masterVolume: number; // 0-1
   speechRate: number; // 0.5-2
@@ -84,6 +84,7 @@ export const TILE_HOTKEYS: Record<string, TaskType> = {
   '4': 'connect',
   '5': 'hold',
   '6': 'track',
+  '7': 'sentence',
 };
 
 export const TASK_TO_INDEX: Record<TaskType, number> = {

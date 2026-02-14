@@ -6,7 +6,7 @@ import { useSpatialAudio } from './useSpatialAudio';
 import { TILE_HOTKEYS, TASK_TO_INDEX } from '@/types/accessibility';
 import { TaskType } from '@/types/game';
 
-const TASK_TYPES: TaskType[] = ['type', 'drag', 'sort', 'connect', 'hold', 'track'];
+const TASK_TYPES: TaskType[] = ['type', 'drag', 'sort', 'connect', 'hold', 'track', 'sentence'];
 
 export function useKeyboardNavigation() {
   const { state: accessibilityState, setFocusedTile, setFocusedAlert, toggleMute } = useAccessibility();
@@ -28,7 +28,7 @@ export function useKeyboardNavigation() {
 
     const key = event.key.toLowerCase();
 
-    // Number keys 1-6: Jump to specific tile
+    // Number keys 1-7: Jump to specific tile
     if (TILE_HOTKEYS[key]) {
       event.preventDefault();
       const taskType = TILE_HOTKEYS[key];
@@ -50,7 +50,7 @@ export function useKeyboardNavigation() {
 
       case 'arrowright':
         event.preventDefault();
-        const nextTile = Math.min(5, accessibilityState.focusedTileIndex + 1);
+        const nextTile = Math.min(6, accessibilityState.focusedTileIndex + 1);
         setFocusedTile(nextTile);
         announceFocus(TASK_TYPES[nextTile], getAlertForTile(nextTile));
         break;

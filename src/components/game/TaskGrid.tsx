@@ -9,8 +9,6 @@ import { TrackTile } from './tiles/TrackTile';
 import { SentenceTile } from './tiles/SentenceTile';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Alert, TaskType } from '@/types/game';
-import { TASK_TO_INDEX } from '@/types/accessibility';
-import { Lock } from 'lucide-react';
 
 const TILE_CONFIG: { type: TaskType; label: string; description: string; hotkey: string }[] = [
   { type: 'type', label: 'TYPE', description: 'Enter codes', hotkey: '1' },
@@ -19,6 +17,7 @@ const TILE_CONFIG: { type: TaskType; label: string; description: string; hotkey:
   { type: 'connect', label: 'CONNECT', description: 'Link nodes', hotkey: '4' },
   { type: 'hold', label: 'HOLD', description: 'Press & hold', hotkey: '5' },
   { type: 'track', label: 'TRACK', description: 'Follow target', hotkey: '6' },
+  { type: 'sentence', label: 'SENTENCE', description: 'Enter phrase', hotkey: '7' },
 ];
 
 export function TaskGrid() {
@@ -34,7 +33,6 @@ export function TaskGrid() {
       {TILE_CONFIG.map((tile, index) => {
         const pendingAlert = state.alerts.find(a => a.taskType === tile.type);
         const isFocused = accessibilityState.blindMode && accessibilityState.focusedTileIndex === index;
-        const isLocked = !state.unlockedPanels.includes(tile.type);
 
         return (
           <TaskTileWrapper
@@ -45,8 +43,6 @@ export function TaskGrid() {
             hotkey={tile.hotkey}
             alert={pendingAlert}
             isFocused={isFocused}
-            tileIndex={index}
-            isLocked={isLocked}
           />
         );
       })}
@@ -61,11 +57,9 @@ interface TaskTileWrapperProps {
   hotkey: string;
   alert?: Alert;
   isFocused: boolean;
-  tileIndex: number;
-  isLocked: boolean;
 }
 
-function TaskTileWrapper({ type, label, description, hotkey, alert, isFocused, tileIndex, isLocked }: TaskTileWrapperProps) {
+function TaskTileWrapper({ type, label, description, hotkey, alert, isFocused }: TaskTileWrapperProps) {
   const hasPending = !!alert;
   const urgencyClass = alert?.urgency === 'critical' ? 'border-destructive glow-red' :
                        alert?.urgency === 'high' ? 'border-warning glow-yellow' :
@@ -78,10 +72,9 @@ function TaskTileWrapper({ type, label, description, hotkey, alert, isFocused, t
       layout
       className={`relative h-full min-h-[220px] border-2 bg-card/30 backdrop-blur-sm
                   flex flex-col transition-all overflow-hidden
-                  ${urgencyClass} ${hasPending ? '' : 'opacity-50'} ${focusClass}
-                  ${isLocked ? 'opacity-30' : ''}`}
+                  ${urgencyClass} ${hasPending ? '' : 'opacity-50'} ${focusClass}`}
       role="gridcell"
-      aria-label={isLocked ? `${label} tile, locked` : `${label} tile${hasPending ? `, active alert, ${Math.ceil(alert!.timeRemaining)} seconds remaining` : ', no alert'}`}
+      aria-label={`${label} tile${hasPending ? `, active alert, ${Math.ceil(alert!.timeRemaining)} seconds remaining` : ', no alert'}`}
       aria-current={isFocused ? 'true' : undefined}
       tabIndex={isFocused ? 0 : -1}
     >
@@ -90,14 +83,6 @@ function TaskTileWrapper({ type, label, description, hotkey, alert, isFocused, t
       <div className="absolute top-0 right-0 w-4 h-4 border-r-2 border-t-2 border-inherit z-10" aria-hidden="true" />
       <div className="absolute bottom-0 left-0 w-4 h-4 border-l-2 border-b-2 border-inherit z-10" aria-hidden="true" />
       <div className="absolute bottom-0 right-0 w-4 h-4 border-r-2 border-b-2 border-inherit z-10" aria-hidden="true" />
-
-      {/* Locked overlay */}
-      {isLocked && (
-        <div className="absolute inset-0 bg-background/60 z-30 flex flex-col items-center justify-center gap-2">
-          <Lock className="w-6 h-6 text-muted-foreground/40" />
-          <span className="font-mono text-xs text-muted-foreground/40 tracking-wider">LOCKED</span>
-        </div>
-      )}
 
       {/* Header */}
       <div className="flex items-center justify-between p-3 border-b border-inherit/30 bg-card/50">
@@ -133,7 +118,7 @@ function TaskTileWrapper({ type, label, description, hotkey, alert, isFocused, t
       {/* Content area */}
       <div className="flex-1 relative">
         <AnimatePresence mode="wait">
-          {hasPending && !isLocked ? (
+          {hasPending ? (
             <motion.div
               key="active"
               initial={{ opacity: 0 }}
@@ -151,12 +136,8 @@ function TaskTileWrapper({ type, label, description, hotkey, alert, isFocused, t
               exit={{ opacity: 0 }}
               className="absolute inset-0 flex flex-col items-center justify-center gap-2"
             >
-              {!isLocked && (
-                <>
-                  <span className="font-mono text-xs text-muted-foreground">{description}</span>
-                  <span className="font-mono text-xs text-muted-foreground/50">AWAITING ALERT</span>
-                </>
-              )}
+              <span className="font-mono text-xs text-muted-foreground">{description}</span>
+              <span className="font-mono text-xs text-muted-foreground/50">AWAITING ALERT</span>
             </motion.div>
           )}
         </AnimatePresence>
@@ -180,7 +161,7 @@ function ActiveTileContent({ type, alert }: { type: TaskType; alert: Alert }) {
 
   return (
     <div className="h-full p-2">
-      <TileComponent alert={alert} compact />
+      <TileComponent key={`${type}:${alert.id}`} alert={alert} compact />
     </div>
   );
 }
